@@ -154,6 +154,7 @@ window.__ModuleLoader__.load({
     const DEFAULT_KEYS = {
       remember: 'Enter',
       forget: 'Space',
+      fuzzy: 'M',
       choice1: '1',
       choice2: '2',
       choice3: '3',
@@ -161,7 +162,7 @@ window.__ModuleLoader__.load({
       unknown: 'Space',
       next: 'Enter',
     };
-    const BINDING_KEYS = ['remember', 'forget', 'choice1', 'choice2', 'choice3', 'choice4', 'unknown', 'next'];
+    const BINDING_KEYS = ['remember', 'forget', 'fuzzy', 'choice1', 'choice2', 'choice3', 'choice4', 'unknown', 'next'];
 
     const SCHOOL_LEVELS = [
       ['off', '关闭'],
@@ -594,6 +595,10 @@ window.__ModuleLoader__.load({
             onClick: () => api.send('answer', { action: 'forget' }),
             tabIndex: -1,
           }),
+          buttonEl(labelFor(view, 'fuzzy', '模糊'), {
+            key: 'front-fuzzy', className: 'va-btn-plain', keyHint: hintFor(view, 'fuzzy'),
+            ariaLabel: '模糊', onClick: () => api.send('answer', { action: 'fuzzy' }), tabIndex: -1,
+          }),
           buttonEl(labelFor(view, 'remember', '认识'), {
             key: 'front-remember',
             className: 'va-btn-remember',
@@ -710,6 +715,13 @@ window.__ModuleLoader__.load({
 
     // ---------- settings ----------
     function screenSettings(view, api) {
+      function preference(key, title, options) {
+        return h('section', { className: 'va-section', key: key },
+          sectionTitleEl(title),
+          h('div', { className: 'va-chips' }, options.map(([value, label]) =>
+            chipEl(label, { key: value, on: view[key] === value, ariaLabel: title + '：' + label,
+              onClick: () => api.send(key, { key: value }) }))));
+      }
       const theme = asString(view.theme, DEFAULT_THEME);
       const studyMode = asString(view.studyMode, 'brush');
       const schoolLevel = asString(view.school, 'off');
@@ -758,6 +770,8 @@ window.__ModuleLoader__.load({
             sectionTitleEl('学习模式'),
             h('div', { className: 'va-chips' }, modeChips)
           ),
+          preference('memoryMode', '复习方式', [['fsrs', 'FSRS 自适应'], ['simple', '简单等级']]),
+          preference('studyOrder', '出题顺序', [['mixed', '新旧交替'], ['review_first', '复习优先'], ['new_first', '新词优先']]),
           h('section', { className: 'va-section', key: 'school' },
             sectionTitleEl('已认识词汇范围—开启后跳过对应词汇的学习'),
             h('div', { className: 'va-chips' }, schoolChips)
@@ -995,7 +1009,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'va-thead', 'aria-hidden': 'true' },
             h('span', null, '单词 / 词组'),
             h('span', null, '释义'),
-            h('span', { style: { textAlign: 'right' } }, '记忆等级')
+            h('span', { style: { textAlign: 'right' } }, '复习状态')
           ),
           rows.length
             ? h(VirtualList, {
@@ -1707,7 +1721,7 @@ window.__ModuleLoader__.load({
     function matchPhaseKey(event, keys, phaseName) {
       if (!phaseName) return '';
       const actions = phaseName === 'brush'
-        ? ['remember', 'forget']
+        ? ['remember', 'forget', 'fuzzy']
         : (phaseName === 'choice' ? ['choice1', 'choice2', 'choice3', 'choice4', 'unknown'] : ['next']);
       for (let index = 0; index < actions.length; index += 1) {
         if (eventMatchesBinding(event, keys[actions[index]])) return actions[index];
@@ -2118,7 +2132,7 @@ window.__ModuleLoader__.load({
 
       function dispatchStudyAction(action) {
         const detail = /^choice([1-4])$/.exec(action);
-        if (action === 'remember' || action === 'forget') {
+        if (action === 'remember' || action === 'forget' || action === 'fuzzy') {
           sendAction('answer', { action: action });
         } else if (action === 'next') {
           sendAction('next', {});

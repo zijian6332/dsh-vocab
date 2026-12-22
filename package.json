@@ -1,9 +1,9 @@
 {
   "name": "dsh-vocab-app",
-  "version": "0.1.11",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "背单词：DSH Web 浮层插件（刷词 / 四选一 / 词汇量测评）",
+  "description": "在 DeepSeek Harness 对话旁背单词。拖动小窗，按键刷词或四选一，FSRS 自动安排复习。内置词汇量测评，进度保存在本机。",
   "license": "MIT",
   "main": "./index.js",
   "exports": {
@@ -19,7 +19,7 @@
     "lib/",
     "data/",
     "locale/",
-    "readme.md"
+    "README.md"
   ],
   "engines": {
     "node": ">=24.9.0",
@@ -35,5 +35,17 @@
       "platform": "web",
       "immediately": true
     }
+  },
+  "dependencies": {
+    "@open-spaced-repetition/binding": "0.6.3",
+    "ts-fsrs": "5.4.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zijian6332/dsh-vocab.git"
+  },
+  "homepage": "https://github.com/zijian6332/dsh-vocab#readme",
+  "scripts": {
+    "test": "node --test test/*.test.js"
   }
 }
