@@ -1,9 +1,9 @@
 {
   "name": "dsh-vocab-app",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
-  "description": "在 DeepSeek Harness 对话旁背单词。拖动小窗，按键刷词或四选一，FSRS 自动安排复习。内置词汇量测评，进度保存在本机。",
+  "description": "在 DeepSeek Harness 对话旁背单词。词卡贴边时移入展开、移开收起，拖到中间保持展开。支持键盘刷词、四选一、FSRS 复习和词汇量测评，进度保存在本机。",
   "license": "MIT",
   "main": "./index.js",
   "exports": {

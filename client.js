@@ -33,8 +33,13 @@ window.__ModuleLoader__.load({
     ];
     const EDGE_GAP = 18;
     const VIEWPORT_PAD = 8;
-    const ENTRY_ICON_SIZE = 46;
-    const ENTRY_MOVE_TOLERANCE = 4;
+    const SNAP_DISTANCE = 8;
+    const COMPACT_CARD = { width: 356, height: 196 };
+    const STRIP_LENGTH = 64;
+    const STRIP_THICKNESS = 10;
+    const HOVER_OPEN_MS = 55;
+    const HOVER_HIDE_MS = 95;
+    const SIZE_KEY = 'dsh-vocab.cardSize';
 
     // app/theme.py KEYS — every theme must provide all of them.
     const THEME_KEYS = [
@@ -369,8 +374,10 @@ window.__ModuleLoader__.load({
     const CSS_TEXT = [
       '.dsh-vocab-root{position:fixed;inset:0;z-index:2147483000;pointer-events:none;  font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;  font-size:14px;line-height:1.5;color:var(--va-fg-mean);-webkit-font-smoothing:antialiased;} .dsh-vocab-root *{box-sizing:border-box;} .dsh-vocab-root :where(button){font:inherit;color:inherit;background:none;border:0;margin:0;} .dsh-vocab-root button:focus{outline:none;}',
       '.dsh-vocab-root button:focus-visible,.dsh-vocab-root input:focus-visible{  outline:2px solid var(--va-accent);outline-offset:2px;} .dsh-vocab-root .va-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;  overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}',
+      '.dsh-vocab-panel,.dsh-vocab-panel *,.dsh-vocab-reopen,.dsh-vocab-reopen *{-webkit-app-region:no-drag;app-region:no-drag;}',
+      '.dsh-vocab-panel .va-head,.dsh-vocab-reopen{touch-action:none;user-select:none;}',
       '.dsh-vocab-panel{position:absolute;pointer-events:auto;display:flex;flex-direction:column;  overflow:hidden;background:var(--va-bg);  border:1px solid var(--va-border);border-radius:18px;  box-shadow:0 18px 48px rgba(15,23,42,.30),0 2px 8px rgba(15,23,42,.18);}',
-      '.dsh-vocab-reopen{position:absolute;pointer-events:auto;right:18px;bottom:18px;width:46px;height:46px;  display:flex;align-items:center;justify-content:center;border:1px solid var(--va-dock-border);  border-radius:14px;background:var(--va-dock-bg);color:var(--va-dock-fg);cursor:pointer;  box-shadow:0 8px 22px rgba(15,23,42,.28);} .dsh-vocab-reopen:hover{background:var(--va-dock-hover);} .va-head{display:flex;align-items:center;gap:8px;padding:8px 10px 4px 12px;flex:none;min-height:40px;}',
+      '.dsh-vocab-reopen{position:absolute;pointer-events:auto;display:grid;place-items:center;padding:0;min-width:0;min-height:0;border:1px solid var(--va-dock-border);border-radius:4px;background:var(--va-dock-bg);color:var(--va-dock-fg);cursor:pointer;} .dsh-vocab-reopen:hover{background:var(--va-dock-hover);} .dsh-vocab-reopen svg{pointer-events:none;} .va-head{display:flex;align-items:center;gap:8px;padding:8px 10px 4px 12px;flex:none;min-height:40px;}',
       '.va-head-left{display:flex;align-items:center;gap:8px;min-width:0;flex:1;} .va-title{font-size:15px;font-weight:600;color:var(--va-fg-word);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .va-head-right{display:flex;align-items:center;gap:4px;flex:none;}',
       '.va-iconbtn{border:1px solid var(--va-border);width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;  color:var(--va-close);cursor:pointer;font-size:16px;line-height:1;} .va-iconbtn:hover{color:var(--va-close-hover);background:var(--va-bar-hover-bg);} .va-iconbtn.va-back{display:inline-flex;align-items:center;justify-content:center;line-height:1;} .va-back svg{display:block;flex:none;} .va-linkbtn{border:1px solid var(--va-border);color:var(--va-link);font-size:12px;padding:4px 8px;border-radius:8px;cursor:pointer;white-space:nowrap;} .va-linkbtn:hover{color:var(--va-bar-hover);background:var(--va-bar-hover-bg);}',
       '.va-statusbar{padding:0 14px 6px;flex:none;color:var(--va-muted);font-size:12px;  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:16px;} .va-errorbar{flex:none;display:flex;align-items:center;gap:8px;margin:0 10px 6px;padding:6px 10px;  border-radius:10px;background:var(--va-opt-bad-bg);color:var(--va-opt-bad-fg);font-size:12px;} .va-errorbar.is-info{background:var(--va-chip-bg);color:var(--va-chip-fg);}',
@@ -399,23 +406,17 @@ window.__ModuleLoader__.load({
       '.va-summary-ok{flex:none;min-width:120px;min-height:40px;padding:8px 22px;border-radius:16px;cursor:pointer;  background:var(--va-chip-bg);color:var(--va-chip-fg);font-size:15px;} .va-summary-ok:hover{background:var(--va-chip-hover);color:var(--va-fg-word);} .va-building{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;} .va-building-text{color:var(--va-fg-sub);font-size:13px;} .va-building .va-progress{width:70%;}',
       '.va-building .va-progress-fill{transition:width .26s linear;} @media (prefers-reduced-motion:reduce){.va-building .va-progress-fill{transition:none;}}',
       '.va-loading{flex:1;display:flex;align-items:center;justify-content:center;color:var(--va-muted);font-size:13px;} .va-unknown{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;} .va-unknown small{color:var(--va-muted);} .va-foot-row{flex:none;display:flex;gap:8px;align-items:center;padding-top:8px;} .dsh-vocab-root:focus,.dsh-vocab-panel:focus{outline:none;} .va-head{cursor:grab;}',
-      '.dsh-vocab-panel.va-dragging,.dsh-vocab-panel.va-dragging .va-head{cursor:grabbing;user-select:none;} .va-ipa-block{width:100%;text-align:center;min-height:22px;} .dsh-vocab-reopen{cursor:grab;} .dsh-vocab-reopen.is-dragging{cursor:grabbing;} .va-danger{background:var(--va-opt-bad-bg);color:var(--va-opt-bad-fg);} .va-danger:hover{background:var(--va-fgt-hover);color:var(--va-fgt-fg);}',
+      '.dsh-vocab-panel.va-dragging,.dsh-vocab-panel.va-dragging .va-head{cursor:grabbing;user-select:none;} .va-ipa-block{width:100%;text-align:center;min-height:22px;} .va-danger{background:var(--va-opt-bad-bg);color:var(--va-opt-bad-fg);} .va-danger:hover{background:var(--va-fgt-hover);color:var(--va-fgt-fg);}',
       '.va-opt-unknown{justify-content:center;text-align:center;} .va-unknown-label{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;} .va-opt-unknown.is-picked{background:var(--va-dk-pick);color:var(--va-dk-pick-fg);} .va-summary-ok{border:1px solid var(--va-border);}',
       '.va-books-lead{flex:none;margin:0 0 6px;} .va-books-list{padding-top:0;} .va-books-stats{flex:none;min-width:0;margin:4px 0 0;overflow-wrap:anywhere;} .va-books-toolbar{flex:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:8px;} .va-books-order{display:flex;align-items:center;gap:6px;flex:none;} .va-books-spacer{flex:1;min-width:0;} .va-books-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;min-width:0;max-width:100%;} .va-books-actions .va-btn{height:36px;min-height:36px;min-width:0;flex:0 1 auto;padding:6px 10px;font-size:13px;white-space:nowrap;border-radius:12px;}',
       '.va-mini .va-body{padding:0 10px 10px;} .va-mini .va-head{padding-left:10px;} .va-mini .va-btn{min-width:0;padding:7px 10px;font-size:14px;gap:6px;} .va-mini .va-btn .va-key{font-size:10px;} .va-mini .va-options{gap:6px;padding:4px 0;} .va-mini .va-opt{min-height:36px;padding:6px 10px;font-size:14px;gap:8px;} .va-mini .va-quiz-word{flex:none;font-size:28px;padding:2px 4px 6px;} .va-mini .va-word{font-size:32px;} .va-mini .va-meaning{font-size:17px;} .va-mini .va-center,.va-mini .va-summary{justify-content:safe center;} .va-mini .va-lead{font-size:12px;overflow-wrap:anywhere;}',
+      '.va-compact .va-head{min-height:32px;padding:5px 8px 1px;} .va-compact .va-iconbtn{width:25px;height:25px;font-size:14px;} .va-compact .va-title{font-size:13px;}',
+      '.va-compact .va-body{padding:0 8px 8px;} .va-compact .va-center{gap:2px;padding:2px 4px;overscroll-behavior:contain;} .va-compact .va-center>*{flex:none;max-width:100%;}',
+      '.va-compact .va-word{font-size:26px;} .va-compact .va-ipa{min-height:0;line-height:1.2;} .va-compact .va-meaning{min-height:0;line-height:1.3;} .va-compact .is-placeholder,.va-compact .va-key{display:none;}',
+      '.va-compact .va-actions{padding-top:4px;gap:6px;} .va-compact .va-btn{min-height:34px;padding:4px 8px;border-radius:12px;font-size:15px;}',
       '.va-mini .va-thead,.va-mini .va-tr{grid-template-columns:minmax(64px,1fr) minmax(90px,1.8fr) minmax(62px,.8fr);gap:6px;padding-left:8px;padding-right:8px;} .va-mini .va-books-toolbar{padding-top:6px;} .va-mini .va-books-order{gap:4px;} .va-mini .va-books-actions .va-btn{padding:6px 8px;font-size:13px;} .va-mini .va-search-input{min-width:0;width:100%;}',
     ].join('\n');
 
-    // Deterministic SVG icon (same motif as assets/vocab-card.svg, no network).
-    function brandIcon(size) {
-      const px = asNumber(size, 18);
-      return h('svg', { width: px, height: px, viewBox: '0 0 256 256', 'aria-hidden': 'true', focusable: 'false' },
-        h('rect', { x: 8, y: 8, width: 240, height: 240, rx: 54, fill: 'var(--va-dock-bg)', stroke: 'var(--va-dock-border)', strokeWidth: 6 }),
-        h('rect', { x: 64, y: 46, width: 128, height: 150, rx: 16, fill: 'var(--va-dock-fg)', opacity: 0.9 }),
-        h('path', { d: 'M84 144 L109 80 H123 L149 144 H135 L130 129 H102 L97 144 Z M106 117 H126 L116 89 Z', fill: 'var(--va-dock-bg)' }),
-        h('path', { d: 'M160 46 H176 V88 L168 81 L160 88 Z', fill: 'var(--va-accent)' })
-      );
-    }
     function installStyles() {
       if (typeof document === 'undefined' || !document.head) return function noop() {};
       const previous = document.getElementById(STYLE_ID);
@@ -586,7 +587,7 @@ window.__ModuleLoader__.load({
     function screenFront(view, api) {
       return h('div', { className: 'va-screen va-study' },
         studyCard(view, false),
-        h('div', { className: 'va-actions' },
+        h('div', { className: 'va-actions va-brush-actions' },
           buttonEl(labelFor(view, 'forget', '不认识'), {
             key: 'front-forget',
             className: 'va-btn-forget',
@@ -765,6 +766,15 @@ window.__ModuleLoader__.load({
           h('section', { className: 'va-section', key: 'theme' },
             sectionTitleEl('背景'),
             h('div', { className: 'va-chips' }, themeChips)
+          ),
+          h('section', { className: 'va-section', key: 'size' },
+            sectionTitleEl('刷词窗口大小'),
+            h('div', { className: 'va-chips' }, [true, false].map(small =>
+              chipEl(small ? '小窗' : '放大', {
+                key: small ? 'compact' : 'large', on: small === api.smallCards,
+                ariaLabel: small ? '小窗 356 × 196' : '放大 400 × 400',
+                onClick: () => api.setCardSize(small),
+              })))
           ),
           h('section', { className: 'va-section', key: 'mode' },
             sectionTitleEl('学习模式'),
@@ -1426,11 +1436,19 @@ window.__ModuleLoader__.load({
 
     // ---- Interactive shell: overlay panel, fetch bridge, keyboard, drag ----
     function readViewport() {
-      if (typeof window === 'undefined') return { width: 1280, height: 800 };
-      return {
-        width: asNumber(window.innerWidth, 1280),
-        height: asNumber(window.innerHeight, 800),
-      };
+      if (typeof window === 'undefined') return { width: 1280, height: 800, top: 0 };
+      const root = typeof document !== 'undefined' && document.documentElement;
+      let top = 0;
+      if (root && root.hasAttribute('data-windows-titlebar') && !root.hasAttribute('data-fullscreen')) {
+        const height = parseFloat(root.style.getPropertyValue('--dsh-windows-titlebar-height'));
+        top = Number.isFinite(height) && height > 0 ? height : 40;
+      }
+      const controls = window.navigator?.windowControlsOverlay;
+      if (controls?.visible) {
+        const rect = controls.getTitlebarAreaRect();
+        top = Math.max(top, rect.y + rect.height);
+      }
+      return { width: asNumber(window.innerWidth, 1280), height: asNumber(window.innerHeight, 800), top };
     }
     function windowPresets() {
       return FALLBACK_WINDOW_PRESETS;
@@ -1439,94 +1457,49 @@ window.__ModuleLoader__.load({
       return FALLBACK_WINDOW_PRESETS[0];
     }
     function initialGeometry() {
-      const viewport = readViewport();
-      const preset = currentWindowPreset();
-      const width = Math.min(preset.width, Math.max(1, viewport.width - VIEWPORT_PAD * 2));
-      const height = Math.min(preset.height, Math.max(1, viewport.height - VIEWPORT_PAD * 2));
-      return {
-        x: Math.max(VIEWPORT_PAD, viewport.width - EDGE_GAP - width),
-        y: Math.max(VIEWPORT_PAD, viewport.height - EDGE_GAP - height),
-        w: width,
-        h: height,
-      };
+      return fitGeometry(null, currentWindowPreset());
     }
-    // Fixed preset sizes: never user-resizable, always shrunk/clamped into the
-    // visible viewport when the window is narrow.
-    function fitGeometry(geometry, preset) {
-      const viewport = readViewport();
-      const maxWidth = Math.max(1, viewport.width - VIEWPORT_PAD * 2);
-      const maxHeight = Math.max(1, viewport.height - VIEWPORT_PAD * 2);
-      const width = Math.min(Math.max(1, asNumber(preset && preset.width, 520)), maxWidth);
-      const height = Math.min(Math.max(1, asNumber(preset && preset.height, 430)), maxHeight);
-      const x = clamp(asNumber(geometry && geometry.x, viewport.width - EDGE_GAP - width), VIEWPORT_PAD,
-        Math.max(VIEWPORT_PAD, viewport.width - width - VIEWPORT_PAD));
-      const y = clamp(asNumber(geometry && geometry.y, viewport.height - EDGE_GAP - height), VIEWPORT_PAD,
-        Math.max(VIEWPORT_PAD, viewport.height - height - VIEWPORT_PAD));
-      return { x: x, y: y, w: width, h: height };
+    function fitGeometry(geometry, preset, viewport = readViewport()) {
+      const minY = viewport.top + VIEWPORT_PAD;
+      const w = Math.max(1, Math.min(asNumber(preset?.width, 520), viewport.width - 2 * VIEWPORT_PAD));
+      const h = Math.max(1, Math.min(asNumber(preset?.height, 430), viewport.height - minY - VIEWPORT_PAD));
+      const x = clamp(asNumber(geometry?.x, viewport.width - EDGE_GAP - w), VIEWPORT_PAD,
+        Math.max(VIEWPORT_PAD, viewport.width - w - VIEWPORT_PAD));
+      const y = clamp(asNumber(geometry?.y, viewport.height - EDGE_GAP - h), minY,
+        Math.max(minY, viewport.height - h - VIEWPORT_PAD));
+      return { x, y, w, h };
     }
-    // Pure merge of a title-bar pointer delta onto the in-memory geometry.
     function movedGeometry(start, dx, dy) {
-      const viewport = readViewport();
-      const maxWidth = Math.max(1, viewport.width - VIEWPORT_PAD * 2);
-      const maxHeight = Math.max(1, viewport.height - VIEWPORT_PAD * 2);
-      const width = Math.min(Math.max(1, asNumber(start.w, 520)), maxWidth);
-      const height = Math.min(Math.max(1, asNumber(start.h, 430)), maxHeight);
-      const x = clamp(asNumber(start.x, 0) + asNumber(dx, 0), VIEWPORT_PAD,
-        Math.max(VIEWPORT_PAD, viewport.width - width - VIEWPORT_PAD));
-      const y = clamp(asNumber(start.y, 0) + asNumber(dy, 0), VIEWPORT_PAD,
-        Math.max(VIEWPORT_PAD, viewport.height - height - VIEWPORT_PAD));
-      return { x: x, y: y, w: width, h: height };
+      return fitGeometry({ x: start.x + dx, y: start.y + dy }, { width: start.w, height: start.h });
     }
-    // One session-only bottom corner anchors both the panel and its bubble.
-    // Clamp against the *expanded* panel, even while closed, so reopening can
-    // preserve that exact corner without putting the panel off screen.
-    function anchorFromGeometry(geometry) {
-      const viewport = readViewport();
-      const side = geometry.x + geometry.w / 2 <= viewport.width / 2 ? 'left' : 'right';
-      return { side: side, x: side === 'left' ? geometry.x : geometry.x + geometry.w, y: geometry.y + geometry.h };
+    // Store the centre along the edge as a fraction of the usable viewport.
+    // Switching screens or resizing the host never changes the preferred dock.
+    function nearestDock(rect, area) {
+      const { x, y, w, h } = rect;
+      const gaps = { left: x, right: area.width - x - w,
+        top: y - area.top, bottom: area.height - y - h };
+      const side = Object.keys(gaps).reduce((a, b) => gaps[a] <= gaps[b] ? a : b);
+      if (gaps[side] > SNAP_DISTANCE) return null;
+      const ratio = side === 'left' || side === 'right'
+        ? (y + h / 2 - area.top) / Math.max(1, area.height - area.top)
+        : (x + w / 2) / Math.max(1, area.width);
+      return { side, ratio: clamp(ratio, 0, 1) };
     }
-    // Preferred placement is stored as edge offsets, not a fitted pixel point.
-    // Only a user drag replaces it; a temporary narrow/zero viewport must not.
-    function placementFromAnchor(anchor) {
-      const viewport = readViewport();
-      return { side: anchor.side, edge: anchor.side === 'left' ? anchor.x : viewport.width - anchor.x,
-        bottom: viewport.height - anchor.y };
-    }
-    function anchorFromPlacement(placement, viewport) {
-      return { side: placement.side, x: placement.side === 'left' ? placement.edge : viewport.width - placement.edge,
-        y: viewport.height - placement.bottom };
-    }
-    function fitAnchor(anchor, preset) {
-      const viewport = readViewport();
-      const size = fitGeometry(null, preset);
-      const side = anchor && anchor.side === 'left' ? 'left' : 'right';
-      const minX = side === 'left' ? VIEWPORT_PAD : VIEWPORT_PAD + size.w;
-      const maxX = side === 'left' ? Math.max(minX, viewport.width - size.w - VIEWPORT_PAD)
-        : Math.max(minX, viewport.width - VIEWPORT_PAD);
-      return {
-        side: side,
-        x: clamp(asNumber(anchor && anchor.x, viewport.width - EDGE_GAP), minX, maxX),
-        y: clamp(asNumber(anchor && anchor.y, viewport.height - EDGE_GAP), VIEWPORT_PAD + size.h,
-          Math.max(VIEWPORT_PAD + size.h, viewport.height - VIEWPORT_PAD)),
-      };
-    }
-    function geometryFromAnchor(anchor, preset) {
-      const point = fitAnchor(anchor, preset);
-      const size = fitGeometry(null, preset);
-      return { x: point.side === 'left' ? point.x : point.x - size.w, y: point.y - size.h, w: size.w, h: size.h };
-    }
-    function entryFromAnchor(anchor, preset) {
-      const point = fitAnchor(anchor, preset);
-      const size = fitGeometry(null, preset);
-      const entrySize = Math.min(ENTRY_ICON_SIZE, size.w, size.h);
-      return { x: point.side === 'left' ? point.x : point.x - entrySize, y: point.y - entrySize, size: entrySize };
-    }
-    function anchorFromEntry(position, preset) {
-      const viewport = readViewport();
-      const size = Math.min(ENTRY_ICON_SIZE, fitGeometry(null, preset).w, fitGeometry(null, preset).h);
-      const side = asNumber(position && position.x, 0) + size / 2 <= viewport.width / 2 ? 'left' : 'right';
-      return fitAnchor({ side: side, x: asNumber(position && position.x, 0) + (side === 'right' ? size : 0),
-        y: asNumber(position && position.y, 0) + size }, preset);
+    function dockLayout(dock, preset, area) {
+      const { side, ratio } = dock;
+      const vertical = side === 'left' || side === 'right';
+      const { w, h } = fitGeometry(null, preset, area);
+      const along = (vertical ? area.height - area.top : area.width) * ratio;
+      const panel = fitGeometry({ x: along - w / 2, y: area.top + along - h / 2 }, preset, area);
+      if (vertical) panel.x = side === 'left' ? 0 : area.width - w;
+      else panel.y = side === 'top' ? area.top : area.height - h;
+      const length = Math.min(STRIP_LENGTH, vertical ? h : w);
+      const strip = vertical
+        ? { x: side === 'left' ? 0 : area.width - STRIP_THICKNESS,
+            y: panel.y + (h - length) / 2, w: STRIP_THICKNESS, h: length }
+        : { x: panel.x + (w - length) / 2, y: side === 'top' ? area.top : area.height - STRIP_THICKNESS,
+            w: length, h: STRIP_THICKNESS };
+      return { panel, strip };
     }
     function reviewDue(view) {
       if (!view || view.screen !== 'empty') return null;
@@ -1543,15 +1516,6 @@ window.__ModuleLoader__.load({
         return target.closest('button, a[href], input, select, textarea, [role="button"], [contenteditable="true"]') === null;
       }
       return true;
-    }
-    function clampEntryPosition(position, viewport) {
-      const area = viewport || readViewport();
-      const maxX = Math.max(VIEWPORT_PAD, area.width - ENTRY_ICON_SIZE - VIEWPORT_PAD);
-      const maxY = Math.max(VIEWPORT_PAD, area.height - ENTRY_ICON_SIZE - VIEWPORT_PAD);
-      return {
-        x: clamp(asNumber(position && position.x, maxX), VIEWPORT_PAD, maxX),
-        y: clamp(asNumber(position && position.y, maxY), VIEWPORT_PAD, maxY),
-      };
     }
     function VirtualList(props) {
       const items = asArray(props.items);
@@ -1619,103 +1583,27 @@ window.__ModuleLoader__.load({
           : null
       );
     }
-    // Closed-state floating entry: pointer movement drags immediately; a
-    // meaningful drag suppresses the follow-up click. Position stays in React state.
-    function ClosedEntry(props) {
-      const [dragging, setDragging] = React.useState(false);
-      const suppressRef = React.useRef(false);
-      const cleanupRef = React.useRef(null);
-      const mountedRef = React.useRef(true);
-      React.useEffect(function () {
-        mountedRef.current = true;
-        return function () {
-          mountedRef.current = false;
-          if (cleanupRef.current) cleanupRef.current();
-        };
-      }, []);
-      function startPosition() {
-        const viewport = readViewport();
-        return clampEntryPosition(props.position || {
-          x: viewport.width - EDGE_GAP - ENTRY_ICON_SIZE,
-          y: viewport.height - EDGE_GAP - ENTRY_ICON_SIZE,
-        }, viewport);
+    function ClosedEntry({ position, side, open }) {
+      const hoverTimer = React.useRef(null);
+      function cancelOpen() {
+        clearTimeout(hoverTimer.current);
+        hoverTimer.current = null;
       }
-      function begin(event) {
-        if (!event || (typeof event.button === 'number' && event.button !== 0) || typeof window === 'undefined') return;
-        suppressRef.current = false;
-        if (cleanupRef.current) cleanupRef.current();
-        const start = startPosition();
-        const startX = asNumber(event.clientX, 0);
-        const startY = asNumber(event.clientY, 0);
-        const capture = event.currentTarget || event.target;
-        const pointerId = event.pointerId;
-        const session = { moved: false };
-        if (capture && typeof capture.setPointerCapture === 'function' && pointerId !== undefined) {
-          try { capture.setPointerCapture(pointerId); } catch (error) { /* best effort */ }
-        }
-        if (mountedRef.current) setDragging(true);
-        const stop = function () {
-          if (typeof window !== 'undefined') {
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('pointerup', finish);
-            window.removeEventListener('pointercancel', cancel);
-            window.removeEventListener('blur', cancel);
-          }
-          if (capture && typeof capture.releasePointerCapture === 'function' && pointerId !== undefined) {
-            try { capture.releasePointerCapture(pointerId); } catch (error) { /* released */ }
-          }
-          cleanupRef.current = null;
-          if (mountedRef.current) setDragging(false);
-        };
-        const onMove = function (moveEvent) {
-          if (pointerId !== undefined && moveEvent.pointerId !== undefined && moveEvent.pointerId !== pointerId) return;
-          const dx = asNumber(moveEvent.clientX, startX) - startX;
-          const dy = asNumber(moveEvent.clientY, startY) - startY;
-          const far = Math.abs(dx) > ENTRY_MOVE_TOLERANCE || Math.abs(dy) > ENTRY_MOVE_TOLERANCE;
-          if (far) {
-            session.moved = true;
-            suppressRef.current = true;
-          }
-          const next = clampEntryPosition({ x: start.x + dx, y: start.y + dy });
-          if (typeof props.onMove === 'function') props.onMove(next.x, next.y);
-        };
-        const finish = function (upEvent) {
-          if (pointerId !== undefined && upEvent && upEvent.pointerId !== undefined && upEvent.pointerId !== pointerId) return;
-          stop();
-        };
-        const cancel = function () {
-          suppressRef.current = true;
-          stop();
-        };
-        cleanupRef.current = stop;
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('pointerup', finish);
-        window.addEventListener('pointercancel', cancel);
-        window.addEventListener('blur', cancel);
+      React.useEffect(() => cancelOpen, []);
+      // A stationary pointer over a newly collapsed strip must not reopen it.
+      function hoverEntry(event) {
+        if (event.pointerType !== 'mouse' || event.buttons || hoverTimer.current !== null) return;
+        hoverTimer.current = setTimeout(() => open(true), HOVER_OPEN_MS);
       }
-      function onClick(event) {
-        if (suppressRef.current) {
-          suppressRef.current = false;
-          if (event && typeof event.preventDefault === 'function') event.preventDefault();
-          if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
-          return;
-        }
-        if (typeof props.open === 'function') props.open();
-      }
-      const style = props.position
-        ? { left: props.position.x + 'px', top: props.position.y + 'px' }
-        : { right: EDGE_GAP + 'px', bottom: EDGE_GAP + 'px' };
+      const angle = { right: 0, bottom: 90, left: 180, top: 270 }[side];
       return h('button', {
-        type: 'button',
-        className: 'dsh-vocab-reopen' + (dragging ? ' is-dragging' : ''),
-        style: style,
-        onPointerDown: begin,
-        onClick: onClick,
-        onContextMenu: function (event) { if (event && typeof event.preventDefault === 'function') event.preventDefault(); },
-        onDragStart: function (event) { if (event && typeof event.preventDefault === 'function') event.preventDefault(); },
-        title: '打开背单词',
-        'aria-label': '打开背单词浮层',
-      }, brandIcon(24));
+        type: 'button', className: 'dsh-vocab-reopen', 'data-side': side,
+        style: { left: position.x, top: position.y, width: position.w, height: position.h },
+        onPointerMove: hoverEntry, onPointerLeave: cancelOpen, onPointerDown: cancelOpen,
+        onClick: () => open(false), 'aria-label': '打开背单词浮层',
+      }, h('svg', { width: 8, height: 8, viewBox: '0 0 8 8', 'aria-hidden': true,
+        style: { transform: 'rotate(' + angle + 'deg)' } },
+        h('path', { d: 'M5.5 1L2.5 4L5.5 7', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4 })));
     }
     // Fixed learning shortcuts (no user-editable key map in 0.1.1).
     function matchPhaseKey(event, keys, phaseName) {
@@ -1760,15 +1648,13 @@ window.__ModuleLoader__.load({
     }
 
     function VocabApp() {
-      const placementState = React.useState(function () {
-        return { side: 'right', edge: EDGE_GAP, bottom: EDGE_GAP };
-      });
-      const placement = placementState[0];
-      const setPlacement = placementState[1];
+      const [dock, setDock] = React.useState({ side: 'right', ratio: 0.5 });
+      // Keep the last dock for explicit close while the card floats freely.
+      const [floating, setFloating] = React.useState(null);
+      const [dragPosition, setDragPosition] = React.useState(null);
       const viewportState = React.useState(readViewport);
       const viewport = viewportState[0];
       const setViewport = viewportState[1];
-      const anchor = anchorFromPlacement(placement, viewport);
       const viewState = React.useState(null);
       const view = viewState[0];
       const setView = viewState[1];
@@ -1787,8 +1673,7 @@ window.__ModuleLoader__.load({
       const errorState = React.useState(null);
       const error = errorState[0];
       const setError = errorState[1];
-      // Start as the existing floating entry on each client mount. Opening is
-      // an explicit user action; no persisted preference or learning write.
+      // Start collapsed. Hover only changes presentation, never study data.
       const hiddenState = React.useState(true);
       const hidden = hiddenState[0];
       const setHidden = hiddenState[1];
@@ -1799,9 +1684,21 @@ window.__ModuleLoader__.load({
       const orderState = React.useState(null);
       const pendingOrder = orderState[0];
       const setPendingOrder = orderState[1];
-      const windowPreset = currentWindowPreset();
-      const geometry = geometryFromAnchor(anchor, windowPreset);
-      const entryPos = entryFromAnchor(anchor, windowPreset);
+      const [smallCards, setSmallCards] = React.useState(() => {
+        try { return window.localStorage.getItem(SIZE_KEY) !== 'large'; }
+        catch { return true; }
+      });
+      function setCardSize(small) {
+        setSmallCards(small);
+        try { window.localStorage.setItem(SIZE_KEY, small ? 'compact' : 'large'); }
+        catch { /* Keep the choice in memory if storage is unavailable. */ }
+      }
+      const canResize = !startingQuiz && !buildComplete && ['front', 'back', 'empty'].includes(view?.screen);
+      const compact = canResize && smallCards;
+      const windowPreset = compact ? COMPACT_CARD : currentWindowPreset();
+      const layout = dockLayout(dock, windowPreset, viewport);
+      const position = dragPosition || floating;
+      const geometry = position ? fitGeometry(position, windowPreset, viewport) : layout.panel;
       const rootRef = React.useRef(null);
       const geometryRef = React.useRef(geometry);
       geometryRef.current = geometry;
@@ -1815,6 +1712,7 @@ window.__ModuleLoader__.load({
       const viewRef = React.useRef(view);
       viewRef.current = view;
       const dragCleanupRef = React.useRef(null);
+      const hideTimer = React.useRef(null);
       // Render pending startup immediately; retain the authoritative view/rev
       // for failure recovery and wait for host acknowledgement before polling.
       const displayView = (startingQuiz || buildComplete) && view
@@ -1826,6 +1724,7 @@ window.__ModuleLoader__.load({
         mountedRef.current = true;
         return function () {
           mountedRef.current = false;
+          cancelHide();
           if (dragCleanupRef.current) dragCleanupRef.current();
         };
       }, []);
@@ -1837,12 +1736,22 @@ window.__ModuleLoader__.load({
           if (!mountedRef.current) return;
           const next = readViewport();
           setViewport(function (current) {
-            return current.width === next.width && current.height === next.height ? current : next;
+            return current.width === next.width && current.height === next.height && current.top === next.top ? current : next;
           });
         };
         measure();
         window.addEventListener('resize', measure);
-        return function () { window.removeEventListener('resize', measure); };
+        const controls = window.navigator?.windowControlsOverlay;
+        controls?.addEventListener('geometrychange', measure);
+        const observer = new MutationObserver(measure);
+        observer.observe(document.documentElement, {
+          attributes: true, attributeFilter: ['data-windows-titlebar', 'data-fullscreen', 'style'],
+        });
+        return function () {
+          observer.disconnect();
+          controls?.removeEventListener('geometrychange', measure);
+          window.removeEventListener('resize', measure);
+        };
       }, []);
       // While the host is building the assessment bank, poll GET /state.
       React.useEffect(function () {
@@ -2036,6 +1945,9 @@ window.__ModuleLoader__.load({
             if (!body || typeof body !== 'object') {
               throw new Error('HTTP ' + (result.response ? result.response.status : '?'));
             }
+            // Keep keyboard control when navigation removes the focused button.
+            if (!hiddenRef.current && rootRef.current?.contains(document.activeElement)
+                && !isEditableTarget(document.activeElement)) focusRoot();
             applyBody(body);
             if (body.ok === true) {
               setError(null);
@@ -2073,7 +1985,6 @@ window.__ModuleLoader__.load({
             busyRef.current = false;
             if (mountedRef.current) {
               if (quizStart) setStartingQuiz(false);
-              focusRoot();
             }
             return ok;
           });
@@ -2087,14 +1998,47 @@ window.__ModuleLoader__.load({
         }
         sendAction(failure.request.type, failure.request.payload);
       }
+      function cancelHide() {
+        clearTimeout(hideTimer.current);
+        hideTimer.current = null;
+      }
+      function leavePanel(event) {
+        if (event.pointerType !== 'mouse' || dragCleanupRef.current || hideTimer.current !== null) return;
+        hideTimer.current = setTimeout(function () {
+          if (mountedRef.current && !dragCleanupRef.current) hidePanel();
+        }, HOVER_HIDE_MS);
+      }
+      // Track real motion, not DOM replacement. Returning from settings shrinks
+      // the panel under the pointer without the user actually leaving it.
+      React.useEffect(function () {
+        if (hidden || floating) return;
+        function track(event) {
+          if (event.pointerType !== 'mouse' || dragCleanupRef.current) return;
+          const { x, y, w, h } = geometryRef.current;
+          if (event.clientX >= x && event.clientX < x + w && event.clientY >= y && event.clientY < y + h) {
+            cancelHide();
+          } else leavePanel(event);
+        }
+        window.addEventListener('pointermove', track, true);
+        document.documentElement.addEventListener('pointerleave', leavePanel);
+        return () => {
+          window.removeEventListener('pointermove', track, true);
+          document.documentElement.removeEventListener('pointerleave', leavePanel);
+          cancelHide();
+        };
+      }, [hidden, floating]);
       function hidePanel() {
+        cancelHide();
+        if (dragCleanupRef.current) dragCleanupRef.current();
+        setFloating(null);
         hiddenRef.current = true;
         setHidden(true);
       }
-      function showPanel() {
+      function showPanel(hovered) {
         hiddenRef.current = false;
         setHidden(false);
-        if (typeof setTimeout === 'function') setTimeout(focusRoot, 0);
+        // Preserve the host's typing focus when the cursor passes over the icon.
+        if (!hovered || (document.hasFocus() && !isEditableTarget(document.activeElement))) focusRoot();
       }
       // ---------- catalog search ----------
       function commitCatalogQuery() {
@@ -2176,6 +2120,7 @@ window.__ModuleLoader__.load({
       // ---------- title-bar drag (in-page, memory only) ----------
       function beginDrag(event) {
         if (!shouldStartPanelDrag(event) || typeof window === 'undefined') return;
+        cancelHide();
         event.preventDefault();
         if (dragCleanupRef.current) dragCleanupRef.current();
         const start = geometryRef.current;
@@ -2186,21 +2131,21 @@ window.__ModuleLoader__.load({
         if (capture && typeof capture.setPointerCapture === 'function' && pointerId !== undefined) {
           try { capture.setPointerCapture(pointerId); } catch (error) { /* pointer already gone */ }
         }
+        let last = null;
         setDragging(true);
         const onMove = function (moveEvent) {
           if (mountedRef.current) {
             // A resize or a completed settings request may change the fitted
             // size mid-drag. Keep only the starting position, never its size.
-            const preset = currentWindowPreset(viewRef.current);
-            const fitted = fitGeometry(null, preset);
+            const fitted = geometryRef.current;
             const moved = movedGeometry({ x: start.x, y: start.y, w: fitted.w, h: fitted.h },
               asNumber(moveEvent.clientX, startX) - startX,
               asNumber(moveEvent.clientY, startY) - startY);
-            const nextAnchor = fitAnchor(anchorFromGeometry(moved), preset);
-            setPlacement(placementFromAnchor(nextAnchor));
+            last = moved;
+            setDragPosition(moved);
           }
         };
-        const cleanup = function () {
+        const cleanup = function (event) {
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', cleanup);
           window.removeEventListener('pointercancel', cleanup);
@@ -2209,7 +2154,22 @@ window.__ModuleLoader__.load({
             try { capture.releasePointerCapture(pointerId); } catch (error) { /* already released */ }
           }
           dragCleanupRef.current = null;
-          if (mountedRef.current) setDragging(false);
+          if (!mountedRef.current) return;
+          setDragPosition(null);
+          setDragging(false);
+          if (last && event?.type === 'pointerup') {
+            const area = readViewport();
+            const next = nearestDock(last, area);
+            if (!next) {
+              setFloating({ x: last.x, y: last.y });
+              return;
+            }
+            setFloating(null);
+            setDock(next);
+            const target = dockLayout(next, { width: last.w, height: last.h }, area).panel;
+            if (event.clientX < target.x || event.clientX >= target.x + target.w ||
+                event.clientY < target.y || event.clientY >= target.y + target.h) leavePanel(event);
+          }
         };
         dragCleanupRef.current = cleanup;
         window.addEventListener('pointermove', onMove);
@@ -2230,6 +2190,7 @@ window.__ModuleLoader__.load({
         setOrder: setOrder,
         startBook: startBook,
         beginDrag: beginDrag,
+        smallCards, setCardSize,
       };
 
       const themeKey = asString(view && view.theme, DEFAULT_THEME);
@@ -2247,12 +2208,7 @@ window.__ModuleLoader__.load({
           role: 'region',
           'aria-label': '背单词浮层（已关闭）',
         }, h(ClosedEntry, {
-          position: entryPos,
-          open: showPanel,
-          onMove: function (x, y) {
-            const nextAnchor = anchorFromEntry({ x: x, y: y }, currentWindowPreset(viewRef.current));
-            setPlacement(placementFromAnchor(nextAnchor));
-          },
+          position: layout.strip, side: dock.side, open: showPanel,
         }));
       }
 
@@ -2296,7 +2252,7 @@ window.__ModuleLoader__.load({
         'data-theme-label': themeLabel,
       },
       h('section', {
-        className: 'dsh-vocab-panel' + (windowPreset.key === 'mini' ? ' va-mini' : '') + (dragging ? ' va-dragging' : ''),
+        className: 'dsh-vocab-panel va-mini' + (compact ? ' va-compact' : '') + (dragging ? ' va-dragging' : ''),
         style: {
           left: geometry.x + 'px',
           top: geometry.y + 'px',
@@ -2349,21 +2305,15 @@ window.__ModuleLoader__.load({
       initialGeometry: initialGeometry,
       fitGeometry: fitGeometry,
       movedGeometry: movedGeometry,
-      anchorFromGeometry: anchorFromGeometry,
-      fitAnchor: fitAnchor,
-      geometryFromAnchor: geometryFromAnchor,
-      entryFromAnchor: entryFromAnchor,
-      anchorFromEntry: anchorFromEntry,
+      nearestDock, dockLayout,
       reviewDue: reviewDue,
       VocabApp: VocabApp,
       shouldStartPanelDrag: shouldStartPanelDrag,
-      clampEntryPosition: clampEntryPosition,
       windowPresets: windowPresets,
       currentWindowPreset: currentWindowPreset,
       resolveStudyKey: resolveStudyKey,
       ClosedEntry: ClosedEntry,
       FALLBACK_WINDOW_PRESETS: FALLBACK_WINDOW_PRESETS,
-      ENTRY_MOVE_TOLERANCE: ENTRY_MOVE_TOLERANCE,
       screenNames: ['welcome', 'front', 'back', 'empty', 'choice', 'choice_back', 'settings', 'books', 'catalog', 'history', 'quiz', 'result', 'summary', 'building'],
     };
 
