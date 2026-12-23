@@ -25,7 +25,7 @@
 看到 **glimpse**，先试着回想中文意思。一下就想到了，点「认识」。费点劲才想起来，点「模糊」。想不起来，点「不认识」。翻开词卡就能看到释义和下次复习间隔。
 
 <p>
-  <img src="docs/screenshots/market-back.png" width="49%" alt="核对释义，左上角显示下次复习时间">
+  <a href="docs/screenshots/market-back.png"><img src="https://raw.githubusercontent.com/zijian6332/dsh-vocab/dsh-vocab-app-v0.2.3/docs/screenshots/market-back.png" width="49%" alt="核对释义，左上角显示下次复习时间"></a>
   <img src="docs/screenshots/market-choice.png" width="49%" alt="四选一练习，点击选项查看结果">
 </p>
 
