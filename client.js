@@ -404,9 +404,6 @@ window.__ModuleLoader__.load({
           ? iconButtonEl('设置', '\u2699', () => calls('settings', {}), 'gear')
           : null);
       const right = [];
-      if (view.canUndo && studyScreens.includes(screen)) {
-        right.push(linkButtonEl('撤销', () => calls('undo', {}), '撤销上次作答', 'undo'));
-      }
       if (screen === 'quiz' && view.canPause !== false) {
         right.push(linkButtonEl(labelFor(view, 'pause', '暂停并退出'), () => calls('quizPause', {}), '暂停测试并退出', 'pause'));
       }

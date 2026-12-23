@@ -139,7 +139,7 @@ test('preference changes preserve due and choice mistakes count once', async t =
   assert.equal(engine.doc.progress.states[choice.word.w].mode,'simple');
 });
 
-test('mouse ratings and undo stay available without keyboard handlers or focus calls', () => {
+test('mouse ratings stay available without undo, keyboard handlers or focus calls', () => {
   let ui;
   const buttons = [];
   const actions = [];
@@ -159,9 +159,10 @@ test('mouse ratings and undo stay available without keyboard handlers or focus c
   ui.renderHeader(view, api);
   for (const button of buttons) {
     assert.equal(button.tabIndex, -1);
-    if (button.key?.startsWith('front-') || button.key === 'undo') button.onClick();
+    assert.notEqual(button.key, 'undo');
+    if (button.key?.startsWith('front-')) button.onClick();
   }
-  assert.deepEqual(actions, [['answer','forget'], ['answer','fuzzy'], ['answer','remember'], ['undo',undefined]]);
+  assert.deepEqual(actions, [['answer','forget'], ['answer','fuzzy'], ['answer','remember']]);
   for (const tagName of ['BUTTON', 'DIV', 'INPUT']) {
     let prevented = false;
     ui.preserveHostFocus({button: 0, target: {tagName}, preventDefault() { prevented = true; }});
