@@ -139,12 +139,33 @@ test('preference changes preserve due and choice mistakes count once', async t =
   assert.equal(engine.doc.progress.states[choice.word.w].mode,'simple');
 });
 
-test('client keys match the grading protocol', () => {
+test('mouse ratings and undo stay available without keyboard handlers or focus calls', () => {
   let ui;
-  const window={__ModuleLoader__:{load:spec=>{ui=spec.factory(()=>({})).__testing;}}};
-  vm.runInNewContext(readFileSync(new URL('../client.js',import.meta.url),'utf8'),{window});
-  for (const [key,answer] of [['m','fuzzy'],['Enter','remember'],[' ','forget']]) {
-    assert.equal(ui.resolveStudyKey({screen:'front'},{key}),answer);
+  const buttons = [];
+  const actions = [];
+  const react = {
+    createElement(type, props, ...children) {
+      if (type === 'button') buttons.push(props);
+      return { type, props, children };
+    },
+  };
+  const window = { __ModuleLoader__: { load(spec) { ui = spec.factory(() => react).__testing; } } };
+  const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
+  vm.runInNewContext(source, {window});
+  assert.doesNotMatch(source, /onKey(Down|Press|Up)|addEventListener\(['"]key|\.focus\(|va-key/i);
+  const view = {screen: 'front', canUndo: true};
+  const api = {send: (type, payload) => actions.push([type, payload.action])};
+  ui.renderScreen(view, api);
+  ui.renderHeader(view, api);
+  for (const button of buttons) {
+    assert.equal(button.tabIndex, -1);
+    if (button.key?.startsWith('front-') || button.key === 'undo') button.onClick();
+  }
+  assert.deepEqual(actions, [['answer','forget'], ['answer','fuzzy'], ['answer','remember'], ['undo',undefined]]);
+  for (const tagName of ['BUTTON', 'DIV', 'INPUT']) {
+    let prevented = false;
+    ui.preserveHostFocus({button: 0, target: {tagName}, preventDefault() { prevented = true; }});
+    assert.equal(prevented, tagName !== 'INPUT');
   }
 });
 

@@ -10,7 +10,7 @@
  *    (only `react` and `react/jsx-runtime` are provided by the shell);
  *  - all business state lives in the host: this file only renders `view`,
  *    echoes `rev`, and degrades gracefully when optional fields are missing;
- *  - no browser persistence, no second HTTP service, no hard-coded port/token.
+ *  - only card size stored in the browser, no second HTTP service, no hard-coded port/token.
  */
 window.__ModuleLoader__.load({
   id: 'dsh-vocab-app',
@@ -155,20 +155,6 @@ window.__ModuleLoader__.load({
     const THEME_NAMES = { light: '亮色', dark: '暗色', sepia: '米黄', green: '护眼绿' };
     const DEFAULT_THEME = 'light';
 
-    // app/keybindings.py defaults (PortableText canonical form).
-    const DEFAULT_KEYS = {
-      remember: 'Enter',
-      forget: 'Space',
-      fuzzy: 'M',
-      choice1: '1',
-      choice2: '2',
-      choice3: '3',
-      choice4: '4',
-      unknown: 'Space',
-      next: 'Enter',
-    };
-    const BINDING_KEYS = ['remember', 'forget', 'fuzzy', 'choice1', 'choice2', 'choice3', 'choice4', 'unknown', 'next'];
-
     const SCHOOL_LEVELS = [
       ['off', '关闭'],
       ['primary', '小学'],
@@ -240,113 +226,10 @@ window.__ModuleLoader__.load({
       return role === 'textbox' || role === 'searchbox' || role === 'combobox';
     }
 
-    // Keyboard: PortableText canonicalization / matching (see app/keybindings.py).
-    const NAMED_KEYS = {
-      ' ': 'Space', Spacebar: 'Space', Enter: 'Enter', Escape: 'Esc', Tab: 'Tab',
-      Backspace: 'Backspace', Delete: 'Del', Insert: 'Ins', Home: 'Home', End: 'End',
-      PageUp: 'PgUp', PageDown: 'PgDown',
-      ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right',
-    };
-    const NORMALIZED_BASE = {
-      RETURN: 'ENTER', ESC: 'ESCAPE', DEL: 'DELETE', INS: 'INSERT',
-      PGUP: 'PAGEUP', PGDOWN: 'PAGEDOWN',
-    };
-    const CAPTION_MAP = {
-      SPACE: '空格', ESC: 'Esc', DEL: 'Del', INS: 'Ins', TAB: 'Tab', BACKSPACE: '退格',
-      UP: '↑', DOWN: '↓', LEFT: '←', RIGHT: '→', ENTER: 'Enter', RETURN: 'Enter',
-      PAGEUP: 'PgUp', PAGEDOWN: 'PgDn',
-    };
-    function baseFromEvent(ev) {
-      if (!ev) return '';
-      const raw = asString(ev.key, '');
-      if (!raw) return '';
-      if (NAMED_KEYS[raw]) return NAMED_KEYS[raw];
-      if (raw.length === 1) {
-        if (/[a-z]/i.test(raw)) return raw.toUpperCase();
-        return raw;
-      }
-      if (/^F\d{1,2}$/.test(raw)) return raw;
-      return raw;
-    }
-    function modsFromEvent(ev) {
-      const mods = [];
-      if (ev && ev.ctrlKey) mods.push('ctrl');
-      if (ev && ev.altKey) mods.push('alt');
-      if (ev && ev.shiftKey) mods.push('shift');
-      if (ev && ev.metaKey) mods.push('meta');
-      return mods.sort();
-    }
-    function normalizeBase(base) {
-      const text = asString(base, '').trim();
-      if (!text) return '';
-      return NORMALIZED_BASE[text.toUpperCase()] || text.toUpperCase();
-    }
-
-    function parseBinding(binding) {
-      const raw = asString(binding, '').trim();
-      if (!raw) return null;
-      const parts = raw.split('+');
-      const mods = [];
-      let base = '';
-      for (let i = 0; i < parts.length; i += 1) {
-        const token = parts[i].trim();
-        if (!token) continue;
-        const lower = token.toLowerCase();
-        if (lower === 'ctrl' || lower === 'control') mods.push('ctrl');
-        else if (lower === 'alt') mods.push('alt');
-        else if (lower === 'shift') mods.push('shift');
-        else if (lower === 'meta' || lower === 'win' || lower === 'super') mods.push('meta');
-        else base = token;
-      }
-      if (!base) return null;
-      mods.sort();
-      return { mods: mods, base: normalizeBase(base) };
-    }
-    function eventMatchesBinding(ev, binding) {
-      if (!ev || ev.repeat || ev.isComposing) return false;
-      const parsed = parseBinding(binding);
-      if (!parsed) return false;
-      const base = baseFromEvent(ev);
-      if (!base || normalizeBase(base) !== parsed.base) return false;
-      const mods = modsFromEvent(ev);
-      if (mods.length !== parsed.mods.length) return false;
-      for (let i = 0; i < mods.length; i += 1) {
-        if (mods[i] !== parsed.mods[i]) return false;
-      }
-      return true;
-    }
-    function captionOf(binding) {
-      const raw = asString(binding, '');
-      if (!raw) return '';
-      const parts = raw.split('+');
-      const last = parts.pop();
-      const normalized = normalizeBase(last);
-      parts.push(CAPTION_MAP[normalized] || CAPTION_MAP[normalized.toUpperCase()] || last);
-      return parts.join('+');
-    }
-
-    function isPlainKey(event, key) {
-      if (!event) return false;
-      if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return false;
-      const base = normalizeBase(baseFromEvent(event));
-      if (!base) return false;
-      return base === normalizeBase(key);
-    }
-    function mergedKeys(rawKeys) {
-      const source = rawKeys && typeof rawKeys === 'object' ? rawKeys : {};
-      const merged = {};
-      for (let i = 0; i < BINDING_KEYS.length; i += 1) {
-        const key = BINDING_KEYS[i];
-        const value = asString(source[key], '');
-        merged[key] = value || DEFAULT_KEYS[key];
-      }
-      return merged;
-    }
-    function keyCaption(keys, keyCaptions, action) {
-      const captions = keyCaptions && typeof keyCaptions === 'object' ? keyCaptions : {};
-      const text = asString(captions[action], '');
-      if (text) return text;
-      return captionOf(keys[action] || DEFAULT_KEYS[action] || '');
+    // Mouse down normally moves focus before click. Only the catalog search
+    // field needs text input; leave the host editor and its selection alone.
+    function preserveHostFocus(event) {
+      if (event.button === 0 && !isEditableTarget(event.target)) event.preventDefault();
     }
     function wordOf(view) {
       const word = view && typeof view.word === 'object' && view.word ? view.word : {};
@@ -385,12 +268,12 @@ window.__ModuleLoader__.load({
       '.va-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 2px 8px;} .va-scroll::-webkit-scrollbar{width:7px;height:7px;} .va-scroll::-webkit-scrollbar-thumb{background:var(--va-muted);border-radius:4px;opacity:.7;} .va-center{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;  text-align:center;gap:8px;padding:4px 6px;overflow:auto;}',
       '.va-word{font-family:Georgia,"Times New Roman",serif;color:var(--va-fg-word);font-size:38px;  line-height:1.15;word-break:break-word;max-width:100%;} .va-ipa{font-family:"Segoe UI","Microsoft YaHei UI",sans-serif;color:var(--va-fg-ipa);font-size:18px;  min-height:22px;word-break:break-word;} .va-meaning{color:var(--va-fg-mean);font-size:20px;line-height:1.4;max-width:100%;word-break:break-word;  min-height:2.8em;animation:va-fade-in .18s ease-out;} .va-meaning.is-placeholder{visibility:hidden;}',
       '.va-grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .va-chart-wrap{flex:none;} @keyframes va-fade-in{from{opacity:0;transform:translateY(2px);}to{opacity:1;transform:none;}} .va-actions{flex:none;display:flex;gap:10px;padding-top:10px;flex-wrap:wrap;}',
-      '.va-btn{flex:1;min-width:0;border:1px solid var(--va-border);min-height:46px;padding:8px 18px;border-radius:18px;cursor:pointer;display:flex;  align-items:center;justify-content:center;gap:6px;font-size:16px;  transition:background-color .12s ease,color .12s ease,opacity .12s ease;} .va-btn:disabled{opacity:.55;cursor:default;} .va-btn .va-key{font-size:11px;font-weight:400;opacity:.72;white-space:nowrap;} .va-btn-remember{background:var(--va-rem-bg);color:var(--va-rem-fg);} .va-btn-remember:hover:not(:disabled){background:var(--va-rem-hover);}',
+      '.va-btn{flex:1;min-width:0;border:1px solid var(--va-border);min-height:46px;padding:8px 18px;border-radius:18px;cursor:pointer;display:flex;  align-items:center;justify-content:center;gap:6px;font-size:16px;  transition:background-color .12s ease,color .12s ease,opacity .12s ease;} .va-btn:disabled{opacity:.55;cursor:default;} .va-btn-remember{background:var(--va-rem-bg);color:var(--va-rem-fg);} .va-btn-remember:hover:not(:disabled){background:var(--va-rem-hover);}',
       '.va-btn-forget{background:var(--va-btn-bg);color:var(--va-btn-fg);} .va-btn-forget:hover:not(:disabled){background:var(--va-btn-hover);} .va-btn-plain{flex:none;background:var(--va-btn-bg);color:var(--va-btn-fg);} .va-btn-plain:hover:not(:disabled){background:var(--va-btn-hover);} .va-btn-dk{background:var(--va-dk-bg);color:var(--va-dk-fg);border:1px solid var(--va-border);} .va-btn-dk:hover:not(:disabled){background:var(--va-dk-hover);}',
-      '.va-brush-actions{flex-wrap:nowrap;} .va-brush-actions .va-btn{flex:1 1 0;} .va-brush-actions .va-btn-centered{gap:0;} .va-brush-actions .va-btn-centered>.va-key{margin-left:6px;} .va-btn-correct{background:transparent;color:var(--va-wrong-fg);} .va-btn-correct:hover:not(:disabled){background:transparent;color:var(--va-fg-word);} .va-btn-centered{display:flex;align-items:center;justify-content:center;} .va-btn-label{display:inline-block;text-align:center;}',
+      '.va-brush-actions{flex-wrap:nowrap;} .va-brush-actions .va-btn{flex:1 1 0;} .va-brush-actions .va-btn-centered{gap:0;} .va-btn-correct{background:transparent;color:var(--va-wrong-fg);} .va-btn-correct:hover:not(:disabled){background:transparent;color:var(--va-fg-word);} .va-btn-centered{display:flex;align-items:center;justify-content:center;} .va-btn-label{display:inline-block;text-align:center;}',
       '.va-btn-dk.is-picked{background:var(--va-dk-pick);color:var(--va-dk-pick-fg);border:1px solid var(--va-border);} .va-btn-ok{background:var(--va-chip-bg);color:var(--va-chip-fg);} .va-btn-ok:hover:not(:disabled){background:var(--va-chip-hover);color:var(--va-fg-word);} .va-options{flex:1;min-height:0;display:flex;flex-direction:column;gap:7px;padding:8px 0 4px;overflow:auto;}',
       '.va-opt{flex:none;min-width:0;min-height:40px;display:flex;align-items:center;gap:10px;text-align:left;padding:8px 14px;  border-radius:12px;background:var(--va-opt-bg);color:var(--va-opt-fg);font-size:15px;cursor:pointer;  border:1px solid var(--va-border);transition:background-color .12s ease;} .va-opt:hover:not(:disabled){background:var(--va-opt-hover);} .va-opt:disabled{cursor:default;} .va-opt.is-ok{background:var(--va-opt-ok-bg);color:var(--va-opt-ok-fg);} .va-opt.is-bad{background:var(--va-opt-bad-bg);color:var(--va-opt-bad-fg);}',
-      '.va-opt.is-picked{background:var(--va-chip-sel);color:var(--va-chip-sel-fg);border:1px solid var(--va-border);} .va-opt .va-letter{flex:none;font-size:12px;font-weight:600;opacity:.8;} .va-opt .va-opt-text{flex:1;min-width:0;word-break:break-word;} .va-opt .va-key{flex:none;font-size:11px;opacity:.72;} .va-lead{margin:2px 0 6px;color:var(--va-muted);font-size:12px;} .va-section{margin:0 0 10px;} .va-section-title{margin:0 0 5px;color:var(--va-muted);font-size:12px;font-weight:600;}',
+      '.va-opt.is-picked{background:var(--va-chip-sel);color:var(--va-chip-sel-fg);border:1px solid var(--va-border);} .va-opt .va-letter{flex:none;font-size:12px;font-weight:600;opacity:.8;} .va-opt .va-opt-text{flex:1;min-width:0;word-break:break-word;} .va-lead{margin:2px 0 6px;color:var(--va-muted);font-size:12px;} .va-section{margin:0 0 10px;} .va-section-title{margin:0 0 5px;color:var(--va-muted);font-size:12px;font-weight:600;}',
       '.va-chips{display:flex;flex-wrap:wrap;gap:6px;} .va-chip{min-height:28px;padding:4px 12px;border-radius:13px;font-size:13px;cursor:pointer;  background:var(--va-chip-bg);color:var(--va-chip-fg);border:1px solid var(--va-border);} .va-chip:hover{background:var(--va-chip-hover);color:var(--va-fg-word);} .va-chip.is-on{background:var(--va-chip-sel);color:var(--va-chip-sel-fg);} .va-chip:disabled{opacity:.5;cursor:default;} .va-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}',
       '.va-row-grow{display:flex;align-items:center;gap:8px;} .va-row-grow .va-grow{flex:1;min-width:0;} .va-muted{color:var(--va-muted);font-size:12px;} .va-strong{color:var(--va-fg-mean);font-size:13px;word-break:break-word;} .va-section-note{margin:4px 0 0;color:var(--va-muted);font-size:11px;line-height:1.5;} .va-storage{margin:6px 0 0;color:var(--va-muted);font-size:11px;line-height:1.5;word-break:break-word;} .va-main{margin:0 0 8px;}',
       '.va-main-title{margin:0 0 4px;color:var(--va-fg-sub);font-size:12px;font-weight:600;} .va-bookbtn{border:1px solid var(--va-border);display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:6px 12px;  margin:0 0 4px;border-radius:10px;background:var(--va-opt-bg);color:var(--va-opt-fg);font-size:14px;cursor:pointer;} .va-bookbtn:hover{background:var(--va-opt-hover);} .va-bookbtn.is-on{background:var(--va-chip-sel);color:var(--va-chip-sel-fg);} .va-bookbtn .va-count{margin-left:auto;font-size:12px;opacity:.8;flex:none;}',
@@ -409,10 +292,10 @@ window.__ModuleLoader__.load({
       '.dsh-vocab-panel.va-dragging,.dsh-vocab-panel.va-dragging .va-head{cursor:grabbing;user-select:none;} .va-ipa-block{width:100%;text-align:center;min-height:22px;} .va-danger{background:var(--va-opt-bad-bg);color:var(--va-opt-bad-fg);} .va-danger:hover{background:var(--va-fgt-hover);color:var(--va-fgt-fg);}',
       '.va-opt-unknown{justify-content:center;text-align:center;} .va-unknown-label{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;} .va-opt-unknown.is-picked{background:var(--va-dk-pick);color:var(--va-dk-pick-fg);} .va-summary-ok{border:1px solid var(--va-border);}',
       '.va-books-lead{flex:none;margin:0 0 6px;} .va-books-list{padding-top:0;} .va-books-stats{flex:none;min-width:0;margin:4px 0 0;overflow-wrap:anywhere;} .va-books-toolbar{flex:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:8px;} .va-books-order{display:flex;align-items:center;gap:6px;flex:none;} .va-books-spacer{flex:1;min-width:0;} .va-books-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;min-width:0;max-width:100%;} .va-books-actions .va-btn{height:36px;min-height:36px;min-width:0;flex:0 1 auto;padding:6px 10px;font-size:13px;white-space:nowrap;border-radius:12px;}',
-      '.va-mini .va-body{padding:0 10px 10px;} .va-mini .va-head{padding-left:10px;} .va-mini .va-btn{min-width:0;padding:7px 10px;font-size:14px;gap:6px;} .va-mini .va-btn .va-key{font-size:10px;} .va-mini .va-options{gap:6px;padding:4px 0;} .va-mini .va-opt{min-height:36px;padding:6px 10px;font-size:14px;gap:8px;} .va-mini .va-quiz-word{flex:none;font-size:28px;padding:2px 4px 6px;} .va-mini .va-word{font-size:32px;} .va-mini .va-meaning{font-size:17px;} .va-mini .va-center,.va-mini .va-summary{justify-content:safe center;} .va-mini .va-lead{font-size:12px;overflow-wrap:anywhere;}',
+      '.va-mini .va-body{padding:0 10px 10px;} .va-mini .va-head{padding-left:10px;} .va-mini .va-btn{min-width:0;padding:7px 10px;font-size:14px;gap:6px;} .va-mini .va-options{gap:6px;padding:4px 0;} .va-mini .va-opt{min-height:36px;padding:6px 10px;font-size:14px;gap:8px;} .va-mini .va-quiz-word{flex:none;font-size:28px;padding:2px 4px 6px;} .va-mini .va-word{font-size:32px;} .va-mini .va-meaning{font-size:17px;} .va-mini .va-center,.va-mini .va-summary{justify-content:safe center;} .va-mini .va-lead{font-size:12px;overflow-wrap:anywhere;}',
       '.va-compact .va-head{min-height:32px;padding:5px 8px 1px;} .va-compact .va-iconbtn{width:25px;height:25px;font-size:14px;} .va-compact .va-title{font-size:13px;}',
       '.va-compact .va-body{padding:0 8px 8px;} .va-compact .va-center{gap:2px;padding:2px 4px;overscroll-behavior:contain;} .va-compact .va-center>*{flex:none;max-width:100%;}',
-      '.va-compact .va-word{font-size:26px;} .va-compact .va-ipa{min-height:0;line-height:1.2;} .va-compact .va-meaning{min-height:0;line-height:1.3;} .va-compact .is-placeholder,.va-compact .va-key{display:none;}',
+      '.va-compact .va-word{font-size:26px;} .va-compact .va-ipa{min-height:0;line-height:1.2;} .va-compact .va-meaning{min-height:0;line-height:1.3;} .va-compact .is-placeholder{display:none;}',
       '.va-compact .va-actions{padding-top:4px;gap:6px;} .va-compact .va-btn{min-height:34px;padding:4px 8px;border-radius:12px;font-size:15px;}',
       '.va-mini .va-thead,.va-mini .va-tr{grid-template-columns:minmax(64px,1fr) minmax(90px,1.8fr) minmax(62px,.8fr);gap:6px;padding-left:8px;padding-right:8px;} .va-mini .va-books-toolbar{padding-top:6px;} .va-mini .va-books-order{gap:4px;} .va-mini .va-books-actions .va-btn{padding:6px 8px;font-size:13px;} .va-mini .va-search-input{min-width:0;width:100%;}',
     ].join('\n');
@@ -437,27 +320,22 @@ window.__ModuleLoader__.load({
     // ---- Pure view renderers: view model -> React element tree ----
     function buttonEl(label, options) {
       const opts = options || {};
-      const children = [label];
-      if (opts.keyHint) {
-        children.push(h('span', { className: 'va-key', 'aria-hidden': 'true' }, '[' + opts.keyHint + ']'));
-      }
       return h('button', {
-        type: 'button',
+        type: 'button', tabIndex: -1,
         key: opts.key,
         className: ('va-btn ' + (opts.className || 'va-btn-plain')).trim(),
         onClick: opts.onClick,
         style: opts.style,
         disabled: opts.disabled === true,
-        tabIndex: opts.tabIndex,
         title: opts.title || undefined,
         'aria-label': opts.ariaLabel || asString(label, ''),
         'aria-pressed': opts.pressed === undefined ? undefined : (opts.pressed ? 'true' : 'false'),
-      }, children);
+      }, label);
     }
     function chipEl(label, options) {
       const opts = options || {};
       return h('button', {
-        type: 'button',
+        type: 'button', tabIndex: -1,
         key: opts.key,
         className: ('va-chip' + (opts.on ? ' is-on' : '') + (opts.className ? ' ' + opts.className : '')).trim(),
         onClick: opts.onClick,
@@ -470,7 +348,7 @@ window.__ModuleLoader__.load({
     }
     function iconButtonEl(label, glyph, onClick, key) {
       return h('button', {
-        type: 'button',
+        type: 'button', tabIndex: -1,
         key: key,
         className: 'va-iconbtn',
         onClick: onClick,
@@ -480,7 +358,7 @@ window.__ModuleLoader__.load({
     }
     function linkButtonEl(label, onClick, ariaLabel, key) {
       return h('button', {
-        type: 'button',
+        type: 'button', tabIndex: -1,
         key: key,
         className: 'va-linkbtn',
         onClick: onClick,
@@ -493,10 +371,6 @@ window.__ModuleLoader__.load({
     function noteEl(text, className) {
       return h('p', { className: className || 'va-note' }, text);
     }
-    function hintFor(view, action) {
-      return keyCaption(mergedKeys(view && view.keys), view && view.keyCaptions, action);
-    }
-
     // Host-provided button copy wins; the literals are only a last-resort fallback.
     function labelFor(view, key, fallback) {
       const labels = view && view.labels && typeof view.labels === 'object' ? view.labels : {};
@@ -519,7 +393,7 @@ window.__ModuleLoader__.load({
       const studyScreens = ['front', 'back', 'empty', 'choice', 'choice_back'];
       const leftControl = nav
         ? h('button', {
-          type: 'button',
+          type: 'button', tabIndex: -1,
           className: 'va-iconbtn va-back',
           onClick: () => calls('back', {}),
           title: '返回',
@@ -530,6 +404,9 @@ window.__ModuleLoader__.load({
           ? iconButtonEl('设置', '\u2699', () => calls('settings', {}), 'gear')
           : null);
       const right = [];
+      if (view.canUndo && studyScreens.includes(screen)) {
+        right.push(linkButtonEl('撤销', () => calls('undo', {}), '撤销上次作答', 'undo'));
+      }
       if (screen === 'quiz' && view.canPause !== false) {
         right.push(linkButtonEl(labelFor(view, 'pause', '暂停并退出'), () => calls('quizPause', {}), '暂停测试并退出', 'pause'));
       }
@@ -591,22 +468,18 @@ window.__ModuleLoader__.load({
           buttonEl(labelFor(view, 'forget', '不认识'), {
             key: 'front-forget',
             className: 'va-btn-forget',
-            keyHint: hintFor(view, 'forget'),
             ariaLabel: labelFor(view, 'forget', '不认识'),
             onClick: () => api.send('answer', { action: 'forget' }),
-            tabIndex: -1,
           }),
           buttonEl(labelFor(view, 'fuzzy', '模糊'), {
-            key: 'front-fuzzy', className: 'va-btn-plain', keyHint: hintFor(view, 'fuzzy'),
-            ariaLabel: '模糊', onClick: () => api.send('answer', { action: 'fuzzy' }), tabIndex: -1,
+            key: 'front-fuzzy', className: 'va-btn-plain',
+            ariaLabel: '模糊', onClick: () => api.send('answer', { action: 'fuzzy' }),
           }),
           buttonEl(labelFor(view, 'remember', '认识'), {
             key: 'front-remember',
             className: 'va-btn-remember',
-            keyHint: hintFor(view, 'remember'),
             ariaLabel: labelFor(view, 'remember', '认识'),
             onClick: () => api.send('answer', { action: 'remember' }),
-            tabIndex: -1,
           })
         )
       );
@@ -622,18 +495,14 @@ window.__ModuleLoader__.load({
           canCorrect ? buttonEl(labelFor(view, 'wrong', '选错了'), {
             key: 'back-correct',
             className: 'va-btn-correct',
-            keyHint: '空格',
             ariaLabel: labelFor(view, 'wrong', '选错了'),
             onClick: () => api.send('correct', {}),
-            tabIndex: -1,
           }) : null,
           buttonEl(canCorrect ? nextLabel : h('span', { className: 'va-btn-label' }, nextLabel), {
             key: 'back-next',
             className: 'va-btn-remember va-btn-centered',
-            keyHint: canCorrect ? hintFor(view, 'next') : '空格 / Enter',
             ariaLabel: nextLabel,
             onClick: () => api.send('next', {}),
-            tabIndex: -1,
           })
         )
       );
@@ -645,10 +514,8 @@ window.__ModuleLoader__.load({
           buttonEl(labelFor(view, 'next', '检查复习'), {
             key: 'empty-next',
             className: 'va-btn-remember',
-            keyHint: hintFor(view, 'next'),
             ariaLabel: labelFor(view, 'next', '检查复习'),
             onClick: () => api.send('next', {}),
-            tabIndex: -1,
           })
         )
       );
@@ -671,20 +538,17 @@ window.__ModuleLoader__.load({
           const index = asNumber(raw.index, position);
           const text = asString(raw.text, '');
           const state = asString(raw.state, '');
-          const keyHint = keyCaption(mergedKeys(view.keys), view.keyCaptions, 'choice' + (index + 1));
           return h('button', {
-            type: 'button',
+            type: 'button', tabIndex: -1,
             key: 'opt-' + index,
             className: 'va-opt' + optionStateClass(state),
             disabled: locked || screen === 'choice_back',
             onClick: () => api.send('choice', { index: index }),
             'aria-label': '选项 ' + letterFor(index) + ' ' + text,
             'aria-pressed': (state === 'ok' || state === 'bad' || state === 'picked') ? 'true' : undefined,
-            tabIndex: -1,
           },
           h('span', { className: 'va-letter' }, letterFor(index)),
           h('span', { className: 'va-opt-text' }, text || '（空选项）'),
-          h('span', { className: 'va-key', 'aria-hidden': 'true' }, '[' + keyHint + ']')
           );
         })
         : [h('p', { className: 'va-note', key: 'no-options' },
@@ -693,18 +557,14 @@ window.__ModuleLoader__.load({
         ? buttonEl(labelFor(view, 'next', '下一个'), {
           key: 'choice-next',
           className: 'va-btn-remember',
-          keyHint: (screen === 'choice_back' || unavailable) ? '空格 / Enter' : hintFor(view, 'next'),
           ariaLabel: labelFor(view, 'next', '下一个'),
           onClick: () => api.send('next', {}),
-          tabIndex: -1,
         })
         : buttonEl(labelFor(view, 'dontknow', '不认识'), {
           key: 'choice-dontknow',
           className: 'va-btn-dk',
-          keyHint: hintFor(view, 'unknown'),
           ariaLabel: labelFor(view, 'dontknow', '不认识'),
           onClick: () => api.send('dontknow', {}),
-          tabIndex: -1,
         });
       return h('div', { className: 'va-screen va-choice' },
         h('div', { className: 'va-quiz-word' }, word.caption || '（无词条）'),
@@ -894,7 +754,7 @@ window.__ModuleLoader__.load({
         const isOn = id !== '' && id === selected;
         const isBranch = kind === 'main' || kind === 'group';
         return h('button', {
-          type: 'button',
+          type: 'button', tabIndex: -1,
           key: 'brow-' + index,
           className: 'va-bookbtn' + (isOn ? ' is-on' : ''),
           onClick: () => api.send('book', { id: id }),
@@ -999,7 +859,7 @@ window.__ModuleLoader__.load({
         h('p', { className: 'va-lead', title: leadLine }, leadLine),
         h('div', { className: 'va-chips' }, filterChips),
         h('input', {
-          type: 'search',
+          type: 'search', tabIndex: -1,
           className: 'va-search-input',
           value: draft,
           placeholder: '搜索单词、词组或释义',
@@ -1007,12 +867,6 @@ window.__ModuleLoader__.load({
           'aria-label': '搜索单词、词组或释义',
           onChange: (event) => {
             if (typeof api.onCatalogQuery === 'function') api.onCatalogQuery(event.target.value);
-          },
-          onKeyDown: (event) => {
-            if (event.key === 'Enter' && typeof api.commitCatalogQuery === 'function') {
-              event.preventDefault();
-              api.commitCatalogQuery();
-            }
           },
         }),
         h('div', { className: 'va-table' },
@@ -1125,7 +979,7 @@ window.__ModuleLoader__.load({
           return h('div', { key: 'line-' + lineIndex }, line);
         });
         const deleteButton = originalIndex !== null ? h('button', {
-            type: 'button',
+            type: 'button', tabIndex: -1,
             key: 'delete',
             className: 'va-hist-delete',
             'aria-label': '删除这条测试记录',
@@ -1139,7 +993,7 @@ window.__ModuleLoader__.load({
         // A sibling button remains visible when collapsed and cannot toggle details.
         return h('div', { className: 'va-hist-row' + (deleteButton ? ' has-delete' : ''), key: 'hist-' + position },
           h('details', { className: 'va-hist' },
-            h('summary', null, h('span', { className: 'va-hist-value', style: { marginLeft: 0, flex: '1' } }, title)),
+            h('summary', { tabIndex: -1 }, h('span', { className: 'va-hist-value', style: { marginLeft: 0, flex: '1' } }, title)),
             h('div', { className: 'va-hist-body' }, bodyLines)
           ),
           deleteButton
@@ -1169,27 +1023,24 @@ window.__ModuleLoader__.load({
         const optionIndex = asNumber(raw.index, position), text = asString(raw.text, ''), state = asString(raw.state, '');
         const letter = optionIndex >= 0 && optionIndex < 26 ? String.fromCharCode(65 + optionIndex) : '?';
         return h('button', {
-          type: 'button', key: 'quiz-opt-' + optionIndex,
+          type: 'button', tabIndex: -1, key: 'quiz-opt-' + optionIndex,
           className: 'va-opt' + optionStateClass(state), disabled: locked,
           onClick: () => { if (!locked) api.send('quizAnswer', { index: optionIndex }); },
           'aria-label': '选项 ' + letter + ' ' + text,
-          'aria-pressed': state === 'picked' ? 'true' : undefined, tabIndex: -1,
+          'aria-pressed': state === 'picked' ? 'true' : undefined,
         },
         h('span', { className: 'va-letter' }, letter),
         h('span', { className: 'va-opt-text' }, text || '（空选项）'),
-        h('span', { className: 'va-key', 'aria-hidden': 'true' },
-          '[' + keyCaption(mergedKeys(view.keys), view.keyCaptions, 'choice' + (optionIndex + 1)) + ']')
         );
       }) : [h('p', { className: 'va-note', key: 'no-options' }, '暂无选项')];
       optionNodes.push(h('button', {
-        type: 'button', key: 'quiz-dontknow',
+        type: 'button', tabIndex: -1, key: 'quiz-dontknow',
         className: 'va-opt va-opt-unknown' + (unknownPicked ? ' is-picked' : ''),
-        disabled: locked, tabIndex: -1,
+        disabled: locked,
         'aria-label': labelFor(view, 'dontknow', '不认识'), 'aria-pressed': unknownPicked ? 'true' : 'false',
         onClick: () => { if (!locked) api.send('quizDontknow', {}); },
       }, h('span', { className: 'va-unknown-label' },
         labelFor(view, 'dontknow', '不认识'),
-        h('span', { className: 'va-key', 'aria-hidden': 'true' }, '[' + hintFor(view, 'unknown') + ']')
       )));
       return h('div', { className: 'va-screen va-quiz' },
         h('div', { className: 'va-progress', role: 'progressbar', 'aria-label': '已保存的回答数量', 'aria-valuemin': 0, 'aria-valuemax': total || 0, 'aria-valuenow': index || 0 },
@@ -1200,7 +1051,7 @@ window.__ModuleLoader__.load({
         locked ? h('div', { className: 'va-quiz-actions' },
           buttonEl('下一个', {
             key: 'quiz-next', className: 'va-btn-remember', ariaLabel: '下一个题目',
-            onClick: () => api.send('next', {}), tabIndex: -1,
+            onClick: () => api.send('next', {}),
           })
         ) : null
       );
@@ -1434,7 +1285,7 @@ window.__ModuleLoader__.load({
       return '';
     }
 
-    // ---- Interactive shell: overlay panel, fetch bridge, keyboard, drag ----
+    // ---- Interactive shell: overlay panel, fetch bridge, drag ----
     function readViewport() {
       if (typeof window === 'undefined') return { width: 1280, height: 800, top: 0 };
       const root = typeof document !== 'undefined' && document.documentElement;
@@ -1576,10 +1427,10 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'va-errorbar' + (info ? ' is-info' : ''), role: 'alert' },
         h('span', { className: 'va-error-text', title: asString(error.message, '') }, asString(error.message, '发生未知错误')),
         !info && retry
-          ? h('button', { type: 'button', onClick: retry, 'aria-label': '重试' }, '重试')
+          ? h('button', { type: 'button', tabIndex: -1, onClick: retry, 'aria-label': '重试' }, '重试')
           : null,
         dismiss
-          ? h('button', { type: 'button', onClick: dismiss, 'aria-label': '关闭提示' }, '关闭')
+          ? h('button', { type: 'button', tabIndex: -1, onClick: dismiss, 'aria-label': '关闭提示' }, '关闭')
           : null
       );
     }
@@ -1593,60 +1444,18 @@ window.__ModuleLoader__.load({
       // A stationary pointer over a newly collapsed strip must not reopen it.
       function hoverEntry(event) {
         if (event.pointerType !== 'mouse' || event.buttons || hoverTimer.current !== null) return;
-        hoverTimer.current = setTimeout(() => open(true), HOVER_OPEN_MS);
+        hoverTimer.current = setTimeout(open, HOVER_OPEN_MS);
       }
       const angle = { right: 0, bottom: 90, left: 180, top: 270 }[side];
       return h('button', {
-        type: 'button', className: 'dsh-vocab-reopen', 'data-side': side,
+        type: 'button', tabIndex: -1, className: 'dsh-vocab-reopen', 'data-side': side,
         style: { left: position.x, top: position.y, width: position.w, height: position.h },
         onPointerMove: hoverEntry, onPointerLeave: cancelOpen, onPointerDown: cancelOpen,
-        onClick: () => open(false), 'aria-label': '打开背单词浮层',
+        onClick: open, 'aria-label': '打开背单词浮层',
       }, h('svg', { width: 8, height: 8, viewBox: '0 0 8 8', 'aria-hidden': true,
         style: { transform: 'rotate(' + angle + 'deg)' } },
         h('path', { d: 'M5.5 1L2.5 4L5.5 7', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4 })));
     }
-    // Fixed learning shortcuts (no user-editable key map in 0.1.1).
-    function matchPhaseKey(event, keys, phaseName) {
-      if (!phaseName) return '';
-      const actions = phaseName === 'brush'
-        ? ['remember', 'forget', 'fuzzy']
-        : (phaseName === 'choice' ? ['choice1', 'choice2', 'choice3', 'choice4', 'unknown'] : ['next']);
-      for (let index = 0; index < actions.length; index += 1) {
-        if (eventMatchesBinding(event, keys[actions[index]])) return actions[index];
-      }
-      return '';
-    }
-    function resolveStudyKey(view, event) {
-      if (!view || !event) return '';
-      const screen = asString(view.screen, '');
-      const keys = mergedKeys(view.keys);
-      if (isPlainKey(event, 'Escape')) return 'escape';
-      if (normalizeBase(baseFromEvent(event)) === 'Z') {
-        const noModifiers = !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey;
-        const ctrlOnly = event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey;
-        if (noModifiers && view.canCorrect === true && (screen === 'back' || screen === 'choice_back')) return 'correct';
-        if (ctrlOnly && view.canUndo === true) return 'undo';
-      }
-      if (screen === 'back' && isPlainKey(event, 'Space')) {
-        return view.canCorrect === true ? 'correct' : 'next';
-      }
-      if ((screen === 'back' || screen === 'choice_back' || screen === 'empty') && isPlainKey(event, 'Enter')) return 'next';
-      if ((screen === 'choice_back' || screen === 'empty') && isPlainKey(event, 'Space')) return 'next';
-      // Host may report a choice screen with no usable four-option item:
-      // Space/Enter skips it, numeric/shortcut choice keys must not answer.
-      if (screen === 'choice' && view.unavailable === true) {
-        return (isPlainKey(event, 'Space') || isPlainKey(event, 'Enter')) ? 'next' : '';
-      }
-      if (screen === 'quiz' && view.locked === true
-          && (isPlainKey(event, 'Enter') || eventMatchesBinding(event, keys.next))) return 'next';
-      const phaseName = screen === 'front'
-        ? 'brush'
-        : ((screen === 'choice' || screen === 'quiz')
-          ? 'choice'
-          : ((screen === 'back' || screen === 'empty' || screen === 'choice_back') ? 'back' : ''));
-      return matchPhaseKey(event, keys, phaseName);
-    }
-
     function VocabApp() {
       const [dock, setDock] = React.useState({ side: 'right', ratio: 0.5 });
       // Keep the last dock for explicit close while the card floats freely.
@@ -1699,7 +1508,6 @@ window.__ModuleLoader__.load({
       const layout = dockLayout(dock, windowPreset, viewport);
       const position = dragPosition || floating;
       const geometry = position ? fitGeometry(position, windowPreset, viewport) : layout.panel;
-      const rootRef = React.useRef(null);
       const geometryRef = React.useRef(geometry);
       geometryRef.current = geometry;
       const hiddenRef = React.useRef(hidden);
@@ -1837,15 +1645,6 @@ window.__ModuleLoader__.load({
       React.useEffect(function () {
         if (screen === 'catalog') setCatalogDraft(asString(view && view.query, ''));
       }, [screen, view && view.query, view && view.filter]);
-      function focusRoot() {
-        const node = rootRef.current;
-        if (!node || typeof node.focus !== 'function') return;
-        try {
-          node.focus({ preventScroll: true });
-        } catch (focusError) {
-          try { node.focus(); } catch (ignored) { /* noop */ }
-        }
-      }
       function applyBody(body) {
         if (!body || typeof body !== 'object' || !mountedRef.current) return;
         if (body.view && typeof body.view === 'object') {
@@ -1945,9 +1744,6 @@ window.__ModuleLoader__.load({
             if (!body || typeof body !== 'object') {
               throw new Error('HTTP ' + (result.response ? result.response.status : '?'));
             }
-            // Keep keyboard control when navigation removes the focused button.
-            if (!hiddenRef.current && rootRef.current?.contains(document.activeElement)
-                && !isEditableTarget(document.activeElement)) focusRoot();
             applyBody(body);
             if (body.ok === true) {
               setError(null);
@@ -2034,11 +1830,9 @@ window.__ModuleLoader__.load({
         hiddenRef.current = true;
         setHidden(true);
       }
-      function showPanel(hovered) {
+      function showPanel() {
         hiddenRef.current = false;
         setHidden(false);
-        // Preserve the host's typing focus when the cursor passes over the icon.
-        if (!hovered || (document.hasFocus() && !isEditableTarget(document.activeElement))) focusRoot();
       }
       // ---------- catalog search ----------
       function commitCatalogQuery() {
@@ -2072,49 +1866,6 @@ window.__ModuleLoader__.load({
 
       function startBook() {
         sendAction('start', {});
-      }
-
-      function dispatchStudyAction(action) {
-        const detail = /^choice([1-4])$/.exec(action);
-        if (action === 'remember' || action === 'forget' || action === 'fuzzy') {
-          sendAction('answer', { action: action });
-        } else if (action === 'next') {
-          sendAction('next', {});
-        } else if (action === 'unknown') {
-          if (screen === 'quiz') sendAction('quizDontknow', {});
-          else sendAction('dontknow', {});
-        } else if (detail) {
-          const index = Number(detail[1]) - 1;
-          if (screen === 'quiz') sendAction('quizAnswer', { index: index });
-          else sendAction('choice', { index: index });
-        }
-      }
-
-      function handleKeyDown(event) {
-        if (hidden || !view || !event || event.defaultPrevented) return;
-        if (isEditableTarget(event.target)) return;
-        if (event.repeat || event.isComposing || event.keyCode === 229) return;
-        const base = normalizeBase(baseFromEvent(event));
-        const target = event.target;
-        if (target && typeof target.closest === 'function') {
-          const control = target.closest('button, a[href], [role="button"]');
-          if (control && control.getAttribute('tabindex') !== '-1'
-              && (base === 'ENTER' || base === 'SPACE')) {
-            return;
-          }
-        }
-        const action = resolveStudyKey(displayView, event);
-        if (!action) return;
-        event.preventDefault();
-        if (action === 'escape') hidePanel();
-        else if (action === 'undo') sendAction('undo', {});
-        else if (action === 'correct') sendAction('correct', {});
-        else dispatchStudyAction(action);
-      }
-
-      function handlePointerDown(event) {
-        if (!event || isEditableTarget(event.target)) return;
-        focusRoot();
       }
 
       // ---------- title-bar drag (in-page, memory only) ----------
@@ -2185,7 +1936,6 @@ window.__ModuleLoader__.load({
         retry: retryError,
         catalogDraft: catalogDraft,
         onCatalogQuery: setCatalogDraft,
-        commitCatalogQuery: commitCatalogQuery,
         pendingOrder: pendingOrder,
         setOrder: setOrder,
         startBook: startBook,
@@ -2202,9 +1952,7 @@ window.__ModuleLoader__.load({
         return h('div', {
           className: rootClassName,
           style: rootStyle,
-          ref: rootRef,
-          tabIndex: -1,
-          onKeyDown: handleKeyDown,
+          onMouseDownCapture: preserveHostFocus,
           role: 'region',
           'aria-label': '背单词浮层（已关闭）',
         }, h(ClosedEntry, {
@@ -2241,10 +1989,7 @@ window.__ModuleLoader__.load({
       return h('div', {
         className: rootClassName,
         style: rootStyle,
-        ref: rootRef,
-        tabIndex: -1,
-        onKeyDown: handleKeyDown,
-        onPointerDown: handlePointerDown,
+        onMouseDownCapture: preserveHostFocus,
         role: 'region',
         'aria-label': '背单词浮层',
         'data-theme': themeKey,
@@ -2292,14 +2037,10 @@ window.__ModuleLoader__.load({
     exports.__testing = {
       THEMES: THEMES,
       THEME_KEYS: THEME_KEYS,
-      DEFAULT_KEYS: DEFAULT_KEYS,
-      BINDING_KEYS: BINDING_KEYS,
       renderScreen: renderScreen,
       renderHeader: renderHeader,
       renderStatusBar: renderStatusBar,
       themeStyle: themeStyle,
-      eventMatchesBinding: eventMatchesBinding,
-      captionOf: captionOf,
       installStyles: installStyles,
       collectText: collectText,
       initialGeometry: initialGeometry,
@@ -2308,10 +2049,10 @@ window.__ModuleLoader__.load({
       nearestDock, dockLayout,
       reviewDue: reviewDue,
       VocabApp: VocabApp,
+      preserveHostFocus,
       shouldStartPanelDrag: shouldStartPanelDrag,
       windowPresets: windowPresets,
       currentWindowPreset: currentWindowPreset,
-      resolveStudyKey: resolveStudyKey,
       ClosedEntry: ClosedEntry,
       FALLBACK_WINDOW_PRESETS: FALLBACK_WINDOW_PRESETS,
       screenNames: ['welcome', 'front', 'back', 'empty', 'choice', 'choice_back', 'settings', 'books', 'catalog', 'history', 'quiz', 'result', 'summary', 'building'],

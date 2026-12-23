@@ -1,4 +1,4 @@
 {
   "name": "Vocabulary App",
-  "description": "Hover over the edge strip to study, move away to collapse the card, or drag it away from the edge to keep it open. Includes keyboard shortcuts, multiple choice, FSRS reviews, a vocabulary size test and local progress."
+  "description": "Study vocabulary by mouse without taking focus from chat. Hover to open a docked card or drag it away from the edge to keep it open. Includes multiple choice, FSRS reviews, vocabulary tests and local progress."
 }
